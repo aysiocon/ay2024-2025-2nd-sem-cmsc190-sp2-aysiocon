@@ -1,0 +1,667 @@
+\documentclass[journal]{./IEEE/IEEEtran}
+\usepackage{cite,graphicx}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{amssymb}
+\usepackage{geometry}
+\usepackage{subcaption}
+\geometry{margin=1in}
+
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+ 
+\newcommand{\SPTITLE}{ElVISion: UPLB's Custom Vehicle Identification System (VIS) Using Computer Vision Technologies}
+\newcommand{\ADVISEE}{Ma. Alexandra Y. Siocon}
+\newcommand{\ADVISER}{Val Randolf M. Madrid, PhD}
+
+\newcommand{\BSCS}{Bachelor of Science in Computer Science}
+\newcommand{\ICS}{Institute of Computer Science}
+\newcommand{\UPLB}{University of the Philippines Los Ba\~{n}os}
+\newcommand{\REMARK}{\thanks{Presented to the Faculty of the \ICS, \UPLB\
+                             in partial fulfillment of the requirements
+                             for the Degree of \BSCS}}
+        
+
+
+\markboth{CMSC 190 Special Problem, \ICS}{}
+\title{\SPTITLE}
+\author{\ADVISEE~and~\ADVISER%
+\REMARK
+}
+
+\pubid{\copyright~2024~ICS \UPLB}
+
+\begin{document}
+
+% TITLE
+\maketitle
+
+\begin{abstract}
+Developing a custom vehicle monitoring system offers a cheaper and upgradeable solution for campus security at UPLB. YOLOv8 models were trained on approximately 15,000 images to detect key vehicle attributes such as make, brand, UP stickers, and license plates from real-time video streams. The make model achieved strong results in performance (F1: 0.86, mAP@0.5: 0.930), while the brand model was promising (F1: 0.86, mAP@0.5: 0.921) but requires further refinement. Sticker detection yielded moderate accuracy (F1: 0.67, mAP@0.5: 0.659), and the license plate model demonstrated an excellent mAP (0.994) but a lower F1 score (0.68) due to false detections. Initial real-time performance of  vehicle information detection was good, but further validation with enhanced datasets, inference servers to reduce latency, and super-resolution techniques to better capture small details like plates and stickers is needed to improve the system’s reliability and effectiveness.
+
+\textbf{Keywords}—Vehicle Identification System, Computer Vision, YOLOv8, Campus Security
+\end{abstract}
+
+% INTRODUCTION
+\section{Introduction}
+\subsection{Background of the Study}
+Universities worldwide have experienced a significant increase in vehicle traffic due to the growing campus population especially once the growing demographics of students came from those with higher disposable income. In the University of the Philippines (UP), this trend has raised concerns about traffic management and overall vehicle presence inside the campus ever since the notable increase of private vehicles even before the pandemic \cite{news_more_2016}. The Philippine Collegian (2024) reported that in UP Diliman (UPD) alone, students, faculty and other members of the university’s community are increasingly affected by car-centric policies that prioritize vehicle access at the expense of the community’s safety and convenience for campus life \cite{noauthor_hopes_2024}.
+
+At UPD, one attempted solution to this issue was the implementation of a “no sticker, no entry” policy, which required car users affiliated with the university to obtain stickers for campus access. However, this initiative has struggled to effectively control vehicle entry due to lax enforcement and lenient implementation \cite{noauthor_hopes_2024}.
+
+The vehicle-community problem is also prevalent in UP Los Baños (UPLB), where a high volume of vehicles continues to enter the campus \cite{times_road_2023}. Although visitors are manually logged at the entrance gate, allowing them to enter the campus, this system poses data privacy risks for the visitors as they need to surrender their valid IDs. This is too much information just for passing through a national road. This issue is the root of peak-hour traffic congestion at the main gate of the campus, causing undue delays for vehicles that already have UP stickers. 
+
+
+Other challenges brought by the increased vehicle population that is beyond congestion are the vehicle-related incidents and vehicle-aided crimes inside the campus. In just the past two years alone, there have been reports of campus pets being injured or killed due to reckless driving \cite{cats_of_uplb__2023}. Since there is only a limited number of CCTVs around the campus, perpetrators are traced only if the witness can get their license plate number.
+
+The incidents mentioned highlight the urgent need for a more robust and context-sensitive system to monitor vehicles within the university grounds. Commercially available Vehicle Identification Systems (VIS) typically provide only general features such as identifying vehicle color, type, and passenger count, while lacking details on common vehicle makes or other unique identifiers. According to a UPLB SSO personnel (personal interview, October 11), the current commercially purchased VIS has several limitations, especially in its administrative functions.
+
+Although local researchers have made efforts to address these gaps by training models on Philippine-specific vehicles like jeepneys \cite{alfonso_universal_2023} \cite{maligalig_machine_2022}, these systems still focus mainly on classifying generic vehicle information already covered by existing commercial VIS. Consequently, they offer limited customization and \newpage administrative utility tailored to the university’s specific needs.
+
+\subsection{Statement of the Problem}
+Thus, the study aimed to develop a vehicle monitoring system modeled after the system used by UPLB’s Security and Safety Office (SSO) by integrating various computer vision technologies for object detection and classification from video footage or streams. It explored the development of a homegrown system as an alternative to proprietary, closed-source commercial solutions. The system  as designed to provide comprehensive vehicle information tailored to unique campus identifiers, such as the presence of UP stickers and specific vehicle types like jeepneys and e-bikes. This approach on the Vehicle Identification System (VIS) aimed to make it easier and more cost-effective to expand and upgrade, addressing the campus’s specific security needs while reducing dependence on expensive external systems.
+
+\subsection{Objectives}
+The primary objective of this study was to implement a similar vehicle detection system utilized by the UPLB’s SSO so it can effectively capture and store relevant vehicle information using computer vision technologies. 
+
+Specifically, it aims to:
+
+\begin{enumerate}
+    \item Gather and connect to the video footage from the SSO’s existing CCTV and VIS;
+    \item Preprocess and annotate the retrieved footage data to reflect the relevant vehicle attributes planned to classify by adding the following information;
+    \begin{enumerate}
+        \item Common vehicle types or classifications in the Philippines such as: Jeepney, E-bike, Van, and many more;
+        \item Various private car brands such as Toyota, Honda, and many more;
+        \item Identification if the vehicle has a UP sticker or not.
+    \end{enumerate}
+    \item Gather the custom system's performance metrics such as precision, recall, F1 score, and confusion matrix of predicted outcomes.
+\end{enumerate}
+
+\subsection{Significance of the Study}
+Ensuring UPLB’s campus security and managing its traffic congestion by improved VIS is essential in response to the increasing number of vehicles on campus. The development of home-grown technology, modeled after a well-established AVI from the market, allows better maintenance and adaptation to the specific needs of the campus community and the administrative functions of the SSO personnel. This also minimizes the maintenance cost as the university would no longer need to subscribe to expensive upgrades from the market.
+
+Tailored solutions can be adapted to diverse contexts, enhancing traffic management and safety measures in different environments beyond the university setting. By sharing insights and methodologies from this study, it can contribute valuable knowledge to wider discussions on smart transportation solutions, and technological advancements on automatic vehicle identification, traffic analysis and safety protocols globally.
+
+\subsection{Scope and Limitations}
+This study only focused on designing a similar VIS utilized by the UPLB SSO that provides more vehicle information on its brand, make, and presence of UP Sticker. 
+
+A simple web page was developed to present comprehensive data from the processed footage along with the system’s performance metrics; however, its usability was not be evaluated as part of this study as this focused more on model training. Also, this module is connected to a larger system, the database handling was provided by a seperate study.
+
+
+The data collected was restricted to the footage from the main entrance gate of the university, as permitted by the university. Additionally, the footage was limited to how the camera was set up, which restricts the range and quality of data available for this study.  The dataset did not include footage captured under challenging conditions, such as night-time or harsh weathers conditions.
+
+\section{Review of Related Literature}
+\subsection{Vehicle Identification System (VIS)}
+Automatic Vehicle Identification (AVI) has surged in popularity in recent years, establishing itself as a crucial component in modern security and traffic control systems. In urban development projects like smart cities, Dewi (2021) highlighted that vehicle surveillance has emerged as a key solution for transportation challenges 
+\cite{kumala_dewi_review_2021}. By monitoring vehicle movements inside the area, AVI ensures that all vehicles are tracked and also facilitates efficient traffic control thus enhancing community safety.
+
+The term AVI is often used interchangeably with Vehicle Identification System (VIS) \cite{alfonso_universal_2023}. However, a key difference is that VIS not only includes the automatic identification of vehicles but also the monitoring and maintaining records of vehicles in digital platforms. VIS may integrate data sources and may include other identification methods beyond AVI such as vehicular Bluetooth and Wi-Fi interfaces \cite{rao_generic_2024}. 
+
+In contrast, AVI which primarily focuses on automatically identifying vehicles free from human intervention, utilizing technologies such as Radio Frequency Identification (RFID) and License Plate Recognition (LPR) that both use optical character recognition \cite{noauthor_what_nodate}. Thus, the term VIS is just an umbrella term that includes all kinds of vehicle identification methods. In this study, the term VIS will be used to also refer to AVI as the both terms will still refer to the goal of improving technology for identifying and classifying various vehicles.
+
+At its core, VIS functions as an image processing and object detection system. Encord (n.d.) defined object detection as part of computer vision application that involves identifying and classifying objects that are found within the frame of an image or videos. It involves object localization, where it searches where the object is in the frame and object classification, where it identifies what the object is \cite{noauthor_object_nodate}.
+
+\subsection{Recent Advancements on VIS}
+There are already a lot of AVI and LPR technologies sold in the market. Leading companies include TagMaster in North America, Avigilon in Canada, Siemens Mobility from Germany, Hikvision from China, and Kapsch TrafficCom in Austria. Currently, there are no commercial VIS solutions made by the Philippines that made quite a mark like the aforementioned brands. Although, there were a lot of research initiatives \cite{alfonso_universal_2023} \cite{maligalig_machine_2022} that tried to incorporate Philippine context into AVIs or LPRs but would often build their AVIs from scratch. They typically train their models to classify vehicle information (color, broad vehicle types, license plate number) similar to that already addressed by existing commercial solutions, often with a few changes in methodology or results.
+
+% FIGURE 1
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.4\textwidth]{./images/Figure3.png}
+    \caption{Documents by Country or Territory indexed on Scopus for “Vehicle Detection”}
+    \label{fig:Scopus_VehDet_Countries}
+\end{figure}
+
+As of October 2024, Scopus analytics showed that the search function that included “vehicle” AND “detection” AND “vehicle detection” revealed that China is the leading country in the research of AVI, with the United States and India following. The Philippines, despite being one of the countries that has the worst traffic conditions, did not even rank in the advancements of the local vehicle identification system. 
+
+These findings highlight the lack of customized VIS solutions specifically tailored to the local environment, such as here in the Philippines and, more specifically, on the UPLB campus. There is a demand for publicly available dataset that reflects common vehicle types such as tricycles and jeepneys. By leveraging on existing AVIs from the market, there is a potential for creating a more inclusive dataset and refine classification algorithms that better meets the local needs for security. Maintaining a homegrown vehicle identification system could minimize the reliance on the expensive upgrades as the market for AVIs is rapidly evolving. This also allows the Philippines to share meaningful information on the research and innovation of localization of AVIs.
+
+
+\section{Materials and Methods}
+\subsection{Model Development Tools}
+The following machine specification is recommended for the training of YOLOv8 models and running multiple models:
+
+
+\begin{enumerate}    
+    \item \textbf{Machine Specifications:}
+        \begin{itemize}
+            \item \textbf{Operating System:} Windows 11
+            \item \textbf{Graphic Processing Unit (GPU):} Nvidia GeForce GTX
+            \item \textbf{RAM:} Minimum of 8GB
+            \item \textbf{Processor:} Intel Core i5 10th Gen
+        \end{itemize}
+    \item \textbf{Video Footage:} Collected manually with the set-up put near the UPLB\textquotesingle s main gate with the use of an Android phone and tripod.
+    \item \textbf{LabelImg:} Graphical annotation tool for the prepared image dataset for computer vision tasks.
+    \item \textbf{YOLOv8:} A PyTorch framework that works as a computer vision model for object detection.
+    \item \textbf{CUDA ToolKit and CUDA Deep Neural Network (cuDNN):} Development environment created by NVIDIA to aid any GPU-heavy computations and boosts performance when training a model.
+    \item \textbf{Python scripts:} Utility helper scripts to automate saving video frames as jpeg, resizing various images, and renaming a set of images and text files.
+\end{enumerate}
+
+
+
+\subsection{Web and Object Detection Program Development Tools}
+
+\begin{enumerate}
+    \item \textbf{Vue:} JS framework for frontend web-app development.
+    \item \textbf{Flask:} Python package that handles the backend communication with the website. Creates the HTTP methods to connect the data from frontend to the main AI program for object detection and tracking.
+    \item \textbf{Websocket.io:} Handles the TCP connection between the website and Flask backend. This sends each frame of the stream from a camera or video.
+    \item \textbf{Neon Serverless:} Scalable Postgres serverless database where all vehicle information processed by the main program is saved.
+    \item \textbf{EasyOCR:} An open-source Python library for Optical Character Recognition (OCR) that works well even for images with tilted texts.
+    \item \textbf{DroidCam:} Mobile App available in AppStore that acts as a remote camera via wifi IP address connection.
+    \item \textbf{OBS Studio and OBSDroidCam:} Free and open source software for recording and streaming. The package OBSDroidCam allows the software to connect with a mobile phone\textquotesingle s DroidCam app.
+\end{enumerate}
+
+\subsection{Data Acquisition and Preprocessing}
+
+After obtaining permission from SSO to record in late February 2025, six videos were prepared each ranging from a minimum of 10 minutes to a maximum of 3 hours. Due to legal restrictions, SSO was unable to provide access to their existing CCTV system, prompting manual recording of the dataset. These were filmed from noon till late afternoon (12 PM to 5 PM) during the last week of March 2025 to the first week of April 2025. The set-up was placed near the main gate to ensure that the frame can capture the following vehicle details: (1) presence of UP Sticker, (2) the vehicle\textquotesingle s license plate, (3) the vehicle make, and (4) the vehicle\textquotesingle s brand.
+
+\begin{figure}[h!]
+\centering
+
+\begin{subfigure}[t]{0.2\textwidth}
+    \includegraphics[width=0.9\linewidth]{images/C3/setup.jpg}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.2\textwidth}
+    \includegraphics[width=0.9\linewidth]{images/C3/setup_2.jpg}
+\end{subfigure}
+
+\caption{Camera Set-up from the Main Gate}
+\end{figure}
+
+All footage was processed using a Python script that extracts every 20th frame of the video. A total of approximately 30,000 images were produced. After sorting each valid image into its correct category, around 15,297 images were used as a dataset. Some images were reused if they belonged to a corresponding class from a different model.
+
+All images processed here must be square in ratio and minimum of 1280x1280 pixels using the letterboxing method, so it could be compatible with the training of the YOLO model because all models must be homogenous in image size.
+
+\begin{figure}[h!]
+\centering
+
+
+\begin{subfigure}[t]{0.23\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/letterbox1.jpg}
+    \caption{(16:9 Original}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.23\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/letterbox2.jpg}
+    \caption{1:1 Letterboxing}
+\end{subfigure}
+
+
+\caption{Video Frame Turned from 1280x720 pixels to 1280x1280 pixels via Letterboxing}
+\end{figure}
+
+Images for each class were randomly partitioned into 80\% training set and 20\% validation set. The training dataset is used to teach the model to generalize the features of the new object while the validation set is used to evaluate the model and track model parameters while avoiding overfitting.
+
+\begin{table}[h!]
+\centering
+\caption{Total Image Count per Class in Vehicle Make model}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Classes} & \textbf{Training} & \textbf{Validation} & \textbf{Total} \\
+\midrule
+Ebike & 625 & 158 & 783 \\
+Hatchback & 854 & 214 & 1068 \\
+Jeepney & 1148 & 206 & 1354 \\
+MPVSUV & 1049 & 202 & 1251 \\
+Sedan & 1044 & 203 & 1247 \\
+Van & 1011 & 200 & 1211 \\
+\textbf{Total} & \textbf{5731} & \textbf{1183} & \textbf{6914} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These final enums were decided on the basis of the list of popular vehicle body types (makes) popular in the Philippines \cite{pagkatotohan_vehicle_nodate}. No trucks or buses were included because the camera angle could not capture the whole make of the aforementioned vehicles.
+
+\begin{table}[h!]
+\centering
+\caption{Total Image Count per Class in Vehicle Brand model}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Classes} & \textbf{Training} & \textbf{Validation} & \textbf{Total} \\
+\midrule
+Ford & 506 & 180 & 686 \\
+Honda & 507 & 102 & 609 \\
+Hyundai & 542 & 104 & 646 \\
+Isuzu & 503 & 103 & 606 \\
+Kia & 222 & 56 & 278 \\
+Mitsubishi & 562 & 200 & 762 \\
+Nissan & 486 & 100 & 586 \\
+Suzuki & 485 & 100 & 585 \\
+Toyota & 495 & 118 & 613 \\
+\textbf{Total} & \textbf{4308} & \textbf{1063} & \textbf{5371} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Total Image Count per Class in Vehicle Sticker model}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Classes} & \textbf{Training} & \textbf{Validation} & \textbf{Total} \\
+\midrule
+Sticker & 1429 & 353 & \textbf{1782} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Total Image Count per Class in Vehicle Plate model}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Classes} & \textbf{Training} & \textbf{Validation} & \textbf{Total} \\
+\midrule
+Plate & 1030 & 200 & \textbf{1230} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Object Detection Model Training}
+
+The prepared data set was annotated using LabelImg in YOLO format. The text files produced were in the same location as the image in their own respective class. This custom dataset was trained with the following configuration parameters:
+
+\begin{itemize}
+    \item \textbf{Pre-trained Weight:} The training process used a pre-trained medium YOLOv8 model, denoted with \texttt{yolov8m.pt}. This weight is only advisable if the model will be used by a laptop or computer program.
+    \item \textbf{Image Size:} Vehicle Make, Brand, and Plate models used 640 pixels during training while Vehicle Sticker used 720 pixels because of its sensitivity from being resized.
+    \item \textbf{Other Parameters:} Default values.
+\end{itemize}
+
+% Vehicle Make Sample Imgs
+\begin{figure}[h!]
+\centering
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Ebike85.jpg}
+    \caption{Ebike}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Hatchback153.jpg}
+    \caption{Hatchback}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Jeepney47.jpg}
+    \caption{Jeepney}
+\end{subfigure}
+
+\vspace{1em}
+
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/MPVSUV129.jpg}
+    \caption{MPV/SUV}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Sedan121.jpg}
+    \caption{Sedan}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Van136.jpg}
+    \caption{Van}
+\end{subfigure}
+
+\caption{Representative Samples of Each Class in Vehicle Make Model}
+\label{fig:make-model}
+\end{figure}
+
+% Vehicle Brand
+
+\begin{figure}[h!]
+\centering
+
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Ford558.jpg}
+    \caption{Ford}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Honda431.jpg}
+    \caption{Honda}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Hyundai112.jpg}
+    \caption{Hyundai}
+\end{subfigure}
+
+\vspace{1em}
+
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Isuzu377.jpg}
+    \caption{Isuzu}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Kia17.jpg}
+    \caption{Kia}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Mitsubishi279.jpg}
+    \caption{Mitsubishi}
+\end{subfigure}
+
+\vspace{1em}
+
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Nissan179.jpg}
+    \caption{Nissan}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Suzuki141.jpg}
+    \caption{Suzuki}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.15\textwidth}
+    \includegraphics[width=\linewidth]{images/C3/Suzuki141.jpg}
+    \caption{Toyota}
+\end{subfigure}
+
+\caption{Representative Samples of Each Class in Vehicle Brand Model}
+\label{fig:brand-model}
+\end{figure}
+
+% Vehicle Plate
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C3/LPR298.jpg}
+\caption{Representative Samples of Plate Model.}
+\end{figure}
+
+% Sticker Model
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C3/sticker849.jpg}
+\caption{Representative Samples of UP Sticker Model}
+\end{figure}
+
+% == C3: MODEL EVAL ==
+\subsection{Model Evaluation}
+
+The models trained are evaluated with the following metrics:
+
+\begin{itemize}
+    \item \textbf{Mean Average Precision (mAP):} Determines how well an object detection model finds and correctly identifies objects across all classes and confidence levels.
+    \item \textbf{F1 Score:} Combines precision and recall which reveals how many detected objects are correct and how many actual objects are found, into one number. A higher F1 score means the model balances in avoiding false positives in specific threshold value.
+    \item \textbf{Precision-Recall Curve:} Shows how precise and complete the model's detection. An ideal curve stays near top-right (value near 1.0), meaning that it keeps high precision and high recall (finds most objects) as the confidence changes.
+    \item \textbf{Confusion Matrix:} Visualizes how well a model performs by listing true positives, false positives, false negatives, and true negatives for each class.
+\end{itemize}
+
+
+% == CHAPTER 4 ==
+\section{Results and Discussion}
+
+\subsection*{A. Model Evaluation}
+
+\begin{enumerate}
+    \item \textbf{Make Model}
+
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.4\textwidth]{images/C4/Make/F1_curve.png}
+\caption{F1 Curve for Make Model}
+\end{figure}
+
+The confidence across various thresholds of vehicle make model shown in Figure 8 indicates that all classes, visualized by the bold blue line, peak at an F1 score of 0.86 at a confidence threshold of 0.541. Most classes achieved a high F1 score, with values higher than 0.80. However, Hatchback and Sedan produced a relatively low F1 score with Sedan having a deteriorating curve, indicated by the color purple in the graph.\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/Make/PR_curve.png}
+\caption{mAP and Precision-Recall Curve for Make Model}
+\end{figure}
+
+
+Figure 9 demonstrates that the mean Average Precision (mAP@0.5) for most vehicle classes ranges from 0.949 to 0.981, reflecting strong to near-perfect classification performance. In particular, the Jeepney class achieves an almost perfect mAP of 0.993. However, the Hatchback (mAP 0.797) and Sedan (mAP 0.878) classes exhibit noticeably lower precision-recall performance.\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/Make/confusion_matrix_normalized.png}
+\caption{Confusion Matrix for Make Model}
+\end{figure}
+
+Figure 10 shows that the Jeepney class has a perfect diagonal value (1.00), while the Ebike, MPV/SUV, and Van show strong diagonal values, indicating high accuracy. Hatchback and Sedan have more off-diagonal values, meaning some confusion between these and other classes. Background class false positives are relatively low. \\
+
+
+Overall, the model achieved a strong mean Average Precision (mAP) of 0.930 and an average of 0.86 in its F1 Score, and an almost perfect-diagonal coloring pattern, indicating that most predictions match the true classes, which demonstrates the model's high reliability for vehicle make detection in real-time inference. \\
+
+    \item \textbf{Brand Model}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/Brand/F1_curve.png}
+\caption{F1 Curve for Brand Model}
+\end{figure}
+
+Across varying confidence thresholds, most brands maintain a high F1 score as shown in Figure 11. Honda has the largest curve area, while Kia and Suzuki show lower performance. The “all classes” curve peaks near 0.86.\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/Brand/PR_curve.png}
+\caption{mAP and Precision-Recall Curve for Brand Model}
+\end{figure}
+
+In Figure 12, brands like Ford, Hyundai, Isuzu, and Nissan exhibit strong PR curves with mAP values up to 0.993 (Honda). Suzuki and Mitsubishi show lower mAP values of 0.662 and 0.895, respectively. The mean mAP@0.5 is 0.921.\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/Brand/confusion_matrix_normalized.png}
+\caption{Confusion Matrix for Brand Model}
+\end{figure}
+
+Most brand predictions in Figure 13 show strong diagonal patterns, except for Kia and Suzuki. Occasional false positives appear for Mitsubishi and Toyota.\\
+
+Overall, the model has strong results in its high F1 score (0.86), strong PR curves (mAP@ value of 0.921), and dominant diagonal coloring in the confusion matrix. It is well-suited for real-time vehicle brand recognition performance with minor improvements in training data or augmentation needed for Suzuki, Kia, and Mitsubishi brands. \\
+
+    \item \textbf{UP Sticker Model}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/Sticker/F1_curve.png}
+\caption{F1 Score Curve for Sticker Detection}
+\end{figure}
+
+Figure 14 shows that the F1 score of UP sticker model peaks near 0.67, indicating moderate performance. Performance drops at higher confidence thresholds due to trade-offs between precision and recall.\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/Sticker/PR_curve.png}
+\caption{Precision-Recall and mAP for Sticker Detection}
+\end{figure}
+
+The UP sticker model shows a reasonable PR curve as seen in Figure 15. The mAP is 0.659, indicating moderate classification performance.\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/Sticker/confusion_matrix_normalized.png}
+\caption{Confusion Matrix for Sticker Detection}
+\end{figure}
+
+Figure 16 shows the normalized confusion matrix of UP sticker model in which the background class is well-predicted. The “WITH Sticker” class has a 3\% false negative rate. Class imbalance and detection difficulty are noted, suggesting the need for improved data and feature extraction because as seen in Figure 19, some images for identifying stickers are subjected to harsh conditions.\\
+
+\begin{figure}[h!]
+\centering
+\begin{subfigure}[t]{0.3\textwidth}
+    \includegraphics[width=\linewidth]{images/C4/sticker-diff.png}
+    \caption{Light-obstructed Sticker}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.3\textwidth}
+    \includegraphics[width=\linewidth]{images/C4/sticker-diff2.png}
+    \caption{Light-obstructed Sticker with Label}
+\end{subfigure}
+
+\caption{Identifying Sticker in Challenging Condition}
+\end{figure}
+
+
+    \item \textbf{Plate Model}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/LPR/F1_curve.png}
+\caption{F1 Score Curve for Plate Detection}
+\end{figure}
+
+F1 score of plate model peaks at about 0.68 as shown in Figure 18. The model detects many plates but also returns false positives, suggesting a need for threshold adjustment.\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/LPR/PR_curve.png}
+\caption{Precision-Recall and mAP for Plate Detection}
+\end{figure}
+
+Figure 19 indicates that the PR curve is nearly perfect, with an mAP of 0.994, reflecting excellent precision. Though, with low F1 score this means that there is a compromise in recall.\\
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/LPR/confusion_matrix_normalized.png}
+\caption{Confusion Matrix for Plate Detection}
+\end{figure}
+
+The matrix is perfectly normalized of plate model as seen in Figure 20. Despite high mAP, F1 is low due to equal proportions of false and true positives at the current threshold. No false positives or negatives were recorded.\\
+
+\end{enumerate}
+
+\subsection*{B. Website}
+
+Vue was used to seamlessly integrate with the existing system from a connected study. Frames are sent using the Flask package. The program supports two input modes: uploading a video for inference or connecting directly to the machine’s camera.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.3\textwidth]{images/C4/start-screen.png}
+\caption{Starting Screen of the Site}
+\end{figure}
+
+
+Due to legal restrictions, connection to the SSO-purchased CCTV system was unavailable. As a workaround, a phone camera is used as a CCTV via the OBSDroidCam app, available on the Play Store. Both OBS and the OBSDroidCam app must be running, with both devices connected to the same Wi-Fi network. OBSDroidCam connects via the Wi-Fi IP address, effectively turning the phone into a remote camera. The set-up is shown in Figure 22.
+
+\begin{figure}[h!]
+\centering
+\begin{subfigure}[t]{0.3\textwidth}
+    \includegraphics[width=\linewidth]{images/C4/OBS/OBS3.jpg}
+\end{subfigure}
+\caption{Phone as Remote Camera Using OBS and DroidCam}
+\end{figure}
+
+When a vehicle is detected within the region of interest (ROI), the program tracks it every third frame to reduce the latency caused by running the inference on all four models for every frame. ROI defines the boundary within which an object is considered suitable for inference.
+
+The system tracks vehicles by matching the centroid of each detected object across consecutive frames in the video stream. As the same object is observed over multiple frames, its attributes are continuously evaluated and stored. Information is logged only if the concerned model prediction meets a minimum confidence threshold of 0.7. If the object moves outside the defined Region of Interest (ROI), inference is stopped to reduce background processing and improve frame latency. Once tracking concludes, the vehicle’s final attributes, based on the highest confidence values, are recorded for reference.
+
+The detection pipeline operates as follows: first, the vehicle’s make is detected from the frame, then the image is cropped based on the bounding box. The brand is then identified from the cropped image as well as the dominant color as computed by the webcolors package of Python. The presence of a sticker is also determined, which results to boolean value of True or False only.  From the same cropped image, the license plate is located. The plate is cropped if present, and the text is read using the EasyOCR Python package.
+
+
+\subsection*{C. Real-Time Detection with Multiple Model Evaluation}
+
+A 2-minute surveillance clip was used to evaluate real-time performance. Each vehicle was analyzed for make, brand, color, sticker, and plate.
+
+% == C4: TABLE 1 ==
+\begin{table}[h!]
+\centering
+\caption{Hit/Miss Breakdown for Make, Brand, and Color}
+\begin{tabular}{|c|c|c|c|}
+\hline
+Vehicle \# & Make & Brand & Color \\
+\hline
+1 & \checkmark & \checkmark & \texttimes~(gray $\ne$ white) \\
+2 & \checkmark & \texttimes~(No Brand) & \checkmark~(maroon $\approx$ red) \\
+3 & \checkmark & \checkmark & \texttimes~(olive $\ne$ white/gray) \\
+4 & \checkmark & \texttimes~(No Brand) & \checkmark~(gray match) \\
+5 & \checkmark & \texttimes & \texttimes~(navy $\ne$ blue) \\
+6 & \checkmark & \texttimes & \checkmark~(gray match) \\
+7 & \checkmark & \texttimes & \checkmark~(gray $\approx$ gray/green) \\
+8 & \texttimes~(Ebike) & \texttimes & \texttimes~(black $\ne$ any) \\
+9 & \checkmark & \checkmark & \checkmark~(gray match) \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Hit/Miss Breakdown for Sticker, Plate, and Overall Status}
+\begin{tabular}{|c|c|c|c|}
+\hline
+Vehicle \# & Sticker & Plate & Overall Status \\
+\hline
+1 & \checkmark & \texttimes~(ICP $\ne$ DCP 1031) & \texttimes~Miss \\
+2 & \checkmark & \texttimes~(No Plate $\ne$ NHQ 2537) & $\sim$ Partial \\
+3 & \checkmark & \checkmark~(NHQ 2537 match) & $\sim$ Partial \\
+4 & \checkmark & \texttimes~(H M4j $\ne$ NKA 5405) & $\sim$ Partial \\
+5 & \checkmark & \texttimes~(L@ $\ne$ DAC 8330) & \texttimes~Miss \\
+6 & \texttimes & \texttimes~(993 $\ne$ DFS 993) & \texttimes~Miss \\
+7 & \checkmark & \texttimes~(B $\ne$ DWD 6660) & $\sim$ Partial \\
+8 & \texttimes & \texttimes~(No Plate) & \texttimes~MC \\
+9 & \texttimes & \texttimes~(No Plate $\ne$ NDO3129) & $\sim$ Partial \\
+\hline
+\end{tabular}
+\end{table}
+
+In some rare cases, EasyOCR was able to correctly read the license plate number. However, the current program only saves the most recent OCR reading because it does not have a way to compare the confidence or quality of multiple readings of the same plate taken from different angles. This is important because license plates often appear distorted or blurry due to camera angle, lighting, or motion, causing OCR results to vary across frames. Without a method to select the most accurate reading, such as using confidence scores or combining information from multiple frames without increasing latency due to intensive computation, the system ends up storing incorrect or inconsistent plate numbers. Adding confidence thresholds, image enhancement, or frame selection techniques could help the system better identify and consistently save the correct license plate number.
+
+% == C4: TABLE 2 ==
+\begin{table}[h!]
+\centering
+\caption{Vehicle Detections' Attribute-Wise Accuracy Summary}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+Attribute & Total Vehicles & Hits & Misses & Hit \% & Miss \% \\\hline
+Make & 9 & 8 & 1 & 88.9 & 11.1 \\\hline
+Brand & 9 & 3 & 6 & 33.3 & 66.7 \\\hline
+Color & 8* & 4 & 4 & 50.0 & 50.0 \\\hline
+Sticker & 9 & 7 & 2 & 77.8 & 22.2 \\\hline
+Plate & 9 & 1 & 8 & 11.1 & 88.9 \\\hline
+\end{tabular}
+\end{table}
+\textit{Note: In Table 6, the summary on color, sticker, and plate do not apply to Vehicle 8 due to misclassification (denoted as MC in the table).} \\
+
+
+The following interpretations can be inferred from the previous two tables:
+\begin{itemize}
+    \item Make Recognition was highly accurate (88.9\%), correctly identifying vehicle types such as MPVSUVs, Jeepneys, and Hatchbacks across most samples.
+    \item Brand Detection had low accuracy (33.3\%), with frequent "No Brand" predictions, especially for public utility vehicles and generic body types.
+    \item Color Identification yielded moderate accuracy (50\%), often affected by ambiguous tones such as navy vs. blue and gray vs. white/gray.
+    \item Sticker Recognition was generally strong (77.8\%), suggesting that the video angle is ideal for reliably detecting this object even under motion.
+    \item Plate Recognition was the weakest point (11.1\%), highlighting severe limitations in OCR performance under realistic conditions such as glare, angle, or blur.
+\end{itemize}
+
+% == CHAPTER 5 ==
+\section{Conclusions and Recommendation}
+The study emulated UPLB SSO’s vehicle detection system using computer vision and simulated CCTV footage. Separate YOLOv8 models classified vehicle type, brand, stickers, and license plates. The system worked well for common vehicles and stickers but struggled with rare brands and license plates due to image quality and angles.
+
+In real-world tests, vehicle make was correctly identified most of the time (about 89\%), and sticker presence was reliable (78\%), but brand and plate recognition had much lower accuracy (33\% and 11\%, respectively). Color detection was also only 50\% accurate, often confused by similar shades or lighting.
+
+
+Despite these challenges, the custom VIS developed is a big step forward for campus security. It works well for detecting vehicle types and stickers in real-time and provides a solid base for further improvements, especially in plate and brand recognition. 
+
+
+To improve the system, it is important to collect more training data using consistent camera angles, ideally from reliable CCTV footage. Placing multiple cameras at the best angles for each vehicle attribute. Ideal angles are assumed to be the following: (a) front or side for plates and brands; (b) top-right for stickers; and (c) a wide 3/4 view for make, especially for larger vehicles. Further, expanding the dataset, especially for underrepresented brands and vehicle types, and training the models to better handle different colors and lighting conditions, will also boost accuracy. It is also key to refine the annotation process and address class imbalances to reduce misclassifications and missed detections.
+
+
+On the technical side, running model inference in batches or using dedicated inference servers can reduce system overload and speed up the processing of video or streamed frames. Once the system is faster, adding super-resolution before OCR can help read blurry license plates more accurately. The system should also be improved to avoid duplicate detections, better handle fast-moving vehicles and motion blur, and reduce mistakes such as misclassifying motorcycles as e-bikes. Regular testing with real-world footage and user feedback will help keep the system accurate and reliable for UPLB SSO’s vehicle monitoring needs.
+
+
+\section*{Acknowledgment}
+
+I’m grateful to those who supported me during the development of this project. Special thanks to May Laban—my collaborator, study buddy, and sounding board. To Ate Jia Matnog for coordinating with UPLB admin to help kickstart this project. To Stephen Maddela and Rafael Zerna for lending video equipment, and to Uzziel Abiday for his laptop during model training. To Luis Maliglig for clarifying dataset differences, and Deckzie Culaniban for checking in. And most of all, to my sister, Alon Siocon, for her unwavering support and encouragement.
+
+Special acknowledgement to the university's various SSO personnel and guard at the main gate who assisted me during the data acquisition phase of the project. Their accommodation and encouragement is a big part why this has come to fruition. 
+
+I am truly thankful to my adviser, family, friends, and orgmates who for keeping me sane while pulling the last leg of this project. Having them is a privilege that helped me believe I can finish this on time.
+
+
+% List of REFERENCES
+\bibliographystyle{./IEEE/IEEEtran}
+\bibliography{citations}
+\nocite{*}
+    
+% BIOGRAPHY
+\begin{biography}[{\includegraphics[width=1.0\textwidth]{./images/1x1SIOCON.png}}]{Ma. Alexandra Siocon}
+is a student from University of Los Banos pursuing an undergraduate degree in Computer Science. She is a proud member of Young Software Engineers' Society (YSES) and is interested in UIUX, Full-stack development, and Pokemon.
+\end{biography}
+
+\end{document}
