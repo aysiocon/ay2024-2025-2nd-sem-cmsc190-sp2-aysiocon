@@ -1,0 +1,36 @@
+{
+  "name": "nuxt-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "powershell Remove-Item -Recurse -Force node_modules, .nuxt, .output, .cache, package-lock.json",
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "start": "node .output/server/index.mjs"
+  },
+  "dependencies": {
+    "@netlify/functions": "^3.0.4",
+    "@netlify/zip-it-and-ship-it": "^10.1.1",
+    "@nuxt/icon": "^1.11.0",
+    "@nuxt/ui": "^3.1.1",
+    "@tailwindcss/vite": "^4.0.13",
+    "@vueuse/core": "^13.1.0",
+    "axios": "^1.9.0",
+    "highcharts": "^12.2.0",
+    "html2canvas-pro": "^1.5.10",
+    "jspdf": "^3.0.1",
+    "laravel-echo": "^2.0.2",
+    "nitropack": "^2.11.9",
+    "nuxt": "^3.16.2",
+    "nuxt-auth-sanctum": "^0.6.6",
+    "nuxt-highcharts": "^3.1.1",
+    "pusher-js": "^8.4.0",
+    "tailwindcss": "^4.0.13",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "^1.2.39"
+  }
+}

@@ -1,0 +1,13 @@
+flask 
+flask-cors 
+flask-socketio 
+webcolors 
+opencv-python
+ultralytics
+opencv-contrib-python 
+imutils 
+scikit-image 
+torch-enhance
+easyocr
+requests
+python-dotenv

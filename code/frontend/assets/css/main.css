@@ -1,0 +1,8 @@
+@import "tailwindcss" theme(static);
+@import "@nuxt/ui";
+
+@theme {
+    --color-bg: #84183C;
+}
+
+
